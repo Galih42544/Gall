@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Golden Promise v3.0 - Grand Odyssey</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/TextPlugin.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@300;400;600;700&family=Pacifico&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --rose-base: #FFF5F7;
+            --hot-pink: #FF69B4;
+            --gold: #FFD700;
+            --blue-neon: #00F2FF;
+            --violet-neon: #BF00FF;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--rose-base); overflow: hidden; height: 100vh; width: 100vw; font-family: 'Montserrat', sans-serif; }
+
+        /* --- BACKGROUND ENGINE (LAYERED PARALLAX) --- */
+        #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+        .vignette { position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+                    background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.15)); z-index: 5; pointer-events: none; }
+
+        /* --- SCREEN SYSTEM --- */
+        .screen { position: absolute; width: 100%; height: 100%; display: none; 
+                  justify-content: center; align-items: center; flex-direction: column; padding: 20px; text-align: center; opacity: 0; }
+        .active { display: flex; opacity: 1; }
+
+        /* --- LEVEL 1: GLASSMORPHISM --- */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.3); backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            padding: 40px; border-radius: 35px; border: 1px solid rgba(255,255,255,0.5);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.1); width: 100%; max-width: 400px; position: relative;
+        }
+        .neon-border-box { position: relative; border-radius: 15px; margin-bottom: 25px; overflow: hidden; padding: 2px; }
+        .neon-border-box::before {
+            content: ""; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: conic-gradient(transparent, var(--hot-pink), var(--violet-neon), transparent 30%);
+            animation: rotateNeon 3s linear infinite;
+        }
+        @keyframes rotateNeon { 100% { transform: rotate(360deg); } }
+        
+        .input-inner { position: relative; background: white; border-radius: 13px; z-index: 1; }
+        .input-inner input { width: 100%; padding: 18px 15px; border: none; border-radius: 13px; outline: none; font-size: 1rem; }
+        .input-inner label { position: absolute; left: 15px; top: 18px; color: #aaa; transition: 0.3s; pointer-events: none; }
+        .input-inner input:focus + label, .input-inner input:not(:placeholder-shown) + label { 
+            transform: translateY(-38px) scale(0.8); color: var(--hot-pink); font-weight: 700;
+        }
+
+        /* --- LEVEL 2: PANDA HD --- */
+        .panda-wrap { position: relative; width: 280px; height: 280px; display: flex; justify-content: center; align-items: center; }
+        .panda-hd { font-size: 130px; display: block; filter: drop-shadow(0 15px 25px rgba(0,0,0,0.1)); position: relative; }
+        .flower-bloom { position: absolute; bottom: 20px; right: 20px; font-size: 70px; transform: scale(0); }
+        .shimmer-btn {
+            background: linear-gradient(45deg, var(--hot-pink), #FF1493); color: white; border: none;
+            padding: 18px 45px; border-radius: 50px; font-weight: 700; cursor: pointer; position: relative;
+            overflow: hidden; box-shadow: 0 10px 25px rgba(255, 20, 147, 0.4);
+        }
+        .shimmer-btn::after {
+            content: ''; position: absolute; top: -50%; left: -100%; width: 50%; height: 200%;
+            background: rgba(255,255,255,0.4); transform: rotate(30deg); animation: shimmerEff 2s infinite;
+        }
+        @keyframes shimmerEff { 100% { left: 150%; } }
+
+        /* --- LEVEL 3: GHOST LOGIC --- */
+        .ghost-trail { position: absolute; color: var(--hot-pink); font-weight: 900; pointer-events: none; z-index: 100; font-family: 'Pacifico'; }
+        .btn-yes { background: #4CAF50; padding: 15px 30px; border-radius: 50px; color: white; border: none; font-weight: 700; cursor: pointer; }
+
+        /* --- LEVEL 5: GOLDEN TICKET --- */
+        .ticket {
+            background: linear-gradient(135deg, #ffd700 0%, #fff9e6 45%, #ffd700 100%);
+            width: 100%; max-width: 450px; height: 240px; border-radius: 15px; border: 5px solid #b8860b;
+            color: #5d4037; position: relative; padding: 25px; box-shadow: 0 0 50px rgba(212, 175, 55, 0.5);
+            text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .ticket-date { position: absolute; top: 15px; right: 20px; font-weight: 700; font-size: 0.9rem; }
+        .ticket-flower { position: absolute; bottom: 15px; left: 20px; font-size: 2.5rem; }
+        .ticket-name { position: absolute; bottom: 15px; right: 20px; font-weight: 600; font-size: 0.9rem; text-align: right; }
+        .ticket-border-flow { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 2px solid white; opacity: 0.5; animation: flowBorder 4s linear infinite; pointer-events: none; }
+
+        /* --- CHAT SYSTEM --- */
+        .chat-bubble { 
+            background: white; padding: 15px 25px; border-radius: 20px; border-bottom-left-radius: 2px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin-bottom: 20px; cursor: pointer; transition: 0.3s;
+            border: 1px solid var(--rose-base); max-width: 80%;
+        }
+        .chat-bubble:hover { transform: scale(1.02); border-color: var(--hot-pink); }
+    </style>
+</head>
+<body>
+
+    <div id="bg-canvas"></div>
+    <div class="vignette"></div>
+
+    <div id="lvl1" class="screen active">
+        <div class="glass-card" id="card1">
+            <h1 style="font-family: 'Pacifico'; color: var(--hot-pink); margin-bottom: 35px; font-size: 2.5rem;">Login</h1>
+            <div class="neon-border-box">
+                <div class="input-inner">
+                    <input type="text" id="user" placeholder=" " autocomplete="off">
+                    <label>Username</label>
+                </div>
+            </div>
+            <div class="neon-border-box">
+                <div class="input-inner">
+                    <input type="password" id="pass" placeholder=" ">
+                    <label>Password</label>
+                </div>
+            </div>
+            <button class="btn-main shimmer-btn" style="width: 100%;" onclick="validateAuth()">SIGN IN</button>
+            <div id="login-feedback" style="margin-top: 15px; min-height: 20px; font-weight: 600;"></div>
+        </div>
+    </div>
+
+    <div id="lvl2" class="screen">
+        <div class="panda-wrap">
+            <div class="panda-hd" id="pandaBody">🐼</div>
+            <div class="flower-bloom" id="flowerObj">💐</div>
+        </div>
+        <h2 style="font-family: 'Dancing Script'; font-size: 2.5rem; color: #444; margin-top: 20px;">Dari pacar mu:<br>HBD sayang kuuu tersayanggg <3</h2>
+        <button class="shimmer-btn" style="margin-top: 50px;" onclick="goTo(3)">NEXT JOURNEY ➜</button>
+    </div>
+
+    <div id="lvl3" class="screen">
+        <h2 style="font-family: 'Pacifico'; color: #444; margin-bottom: 80px;">aku bakal di maafin kan nek aku salah wkwk</h2>
+        <div style="position: relative; width: 100%; height: 200px;">
+            <button id="btnYes" class="btn-yes" onclick="accepted()">A. Iyah ayang tak maafin</button>
+            <button id="btnGhost" class="btn-yes" style="background: #999; position: absolute; left: 50%; top: 100px; transform: translateX(-50%);">B. Nggak mauuu</button>
+        </div>
+    </div>
+
+    <div id="lvl4" class="screen" style="background: black; width: 100vw;">
+        <div id="typewriter-box" style="color: white; font-family: 'Dancing Script'; font-size: 1.8rem; line-height: 1.6; max-width: 80%;"></div>
+        <div id="mystery-obj" style="font-size: 100px; color: var(--blue-neon); text-shadow: 0 0 30px var(--blue-neon); cursor: pointer; margin-top: 40px; display: none;" onclick="shatter()">????</div>
+    </div>
+
+    <div id="lvl5" class="screen">
+        <div class="ticket" id="goldTicket" onclick="activateGrenade()">
+            <div class="ticket-border-flow"></div>
+            <div class="ticket-date">25 FEB 2026</div>
+            <div style="z-index: 2;">
+                <h2 style="font-family: 'Pacifico'; letter-spacing: 2px;">GOLDEN TICKET</h2>
+                <p style="margin-top: 15px;">Holder: <b style="font-size: 1.3rem;">Galih Adi P.</b></p>
+                <p style="margin-top: 10px; font-style: italic; font-weight: 300;">"Ini tiket untuk pacar ku tercinta di alam semesta."</p>
+            </div>
+            <div class="ticket-flower">🌹</div>
+            <div class="ticket-name">Manisa Tersayang ❤️</div>
+        </div>
+        <p style="margin-top: 40px; font-weight: 600; color: #b8860b;">( CLICK TICKET TO CLAIM )</p>
+    </div>
+
+    <div id="lvl6" class="screen">
+        <div class="chat-bubble" onclick="chatReply(1)">Q: Kapan aku bisa menggunakan tiket ini?</div>
+        <div class="chat-bubble" onclick="chatReply(2)">Q: Bisa jelaskan kegunaan mengenai tiket ini?</div>
+        <div class="chat-bubble" onclick="chatReply(3)" style="border-color: var(--hot-pink);">Q: Kan kujaga tiket ini.</div>
+        <div id="chat-ans" style="margin-top: 30px; font-family: 'Dancing Script'; font-size: 2rem; color: var(--hot-pink); min-height: 100px; padding: 0 20px;"></div>
+    </div>
+
+    <div id="lvl7" class="screen">
+        <div class="ticket" style="transform: scale(1.1); pointer-events: none;">
+            <div class="ticket-date">25 FEB 2026</div>
+            <div>
+                <h2 style="font-family: 'Pacifico';">GOLDEN TICKET</h2>
+                <p style="margin-top: 15px;">Holder: <b>Galih Adi P.</b></p>
+            </div>
+            <div class="ticket-flower">🌹</div>
+            <div class="ticket-name">Manisa Tersayang ❤️</div>
+        </div>
+        <h1 style="font-family: 'Dancing Script'; font-size: 3.5rem; color: #444; margin-top: 60px;">Simpan baik-baik.<br>From Galih</h1>
+        <button class="shimmer-btn" style="background: var(--gold); color: #5d4037; margin-top: 40px;" onclick="location.reload()">REPLAY MEMORY</button>
+    </div>
+
+    <script>
+        gsap.registerPlugin(TextPlugin);
+
+        // --- BACKGROUND ENGINE (CANVAS ROSE PETALS) ---
+        const bgContainer = document.getElementById('bg-canvas');
+        function spawnPartikel() {
+            const p = document.createElement('div');
+            p.innerHTML = Math.random() > 0.5 ? '❤️' : '🌸';
+            p.style.position = 'absolute';
+            p.style.left = Math.random() * 100 + 'vw';
+            p.style.top = '110vh';
+            p.style.fontSize = (Math.random() * 20 + 10) + 'px';
+            p.style.zIndex = '1';
+            p.style.filter = `blur(${Math.random() * 2}px)`;
+            bgContainer.appendChild(p);
+
+            gsap.to(p, {
+                y: '-120vh',
+                x: (Math.random() - 0.5) * 200,
+                rotation: Math.random() * 360,
+                duration: 6 + Math.random() * 4,
+                ease: "none",
+                onComplete: () => p.remove()
+            });
+        }
+        setInterval(spawnPartikel, 300);
+
+        // --- LEVEL 1 LOGIC ---
+        function validateAuth() {
+            const u = document.getElementById('user').value;
+            const p = document.getElementById('pass').value;
+            const fb = document.getElementById('login-feedback');
+
+            if(u === "Manisku" && p === "lovyu ayang") {
+                gsap.to("#lvl1", { opacity: 0, scale: 0.9, duration: 0.8, onComplete: () => goTo(2) });
+            } else {
+                gsap.timeline()
+                    .to("#card1", { x: 10, duration: 0.05, repeat: 5, yoyo: true })
+                    .to(fb, { color: "red", text: "Maaf sayang, datanya salah, coba ingat-ingat lagi yahh ❤️" });
+            }
+        }
+
+        // --- LEVEL 2 ANIMATIONS ---
+        function startPandaLife() {
+            gsap.to("#pandaBody", { 
+                scaleY: 1.05, 
+                repeat: -1, 
+                yoyo: true, 
+                duration: 2, 
+                ease: "sine.inOut" 
+            });
+            gsap.to("#flowerObj", { scale: 1.2, rotation: 10, duration: 2, opacity: 1, delay: 0.5, ease: "back.out(2)" });
+        }
+
+        // --- LEVEL 3 GHOST LOGIC ---
+        const btnGhost = document.getElementById('btnGhost');
+        btnGhost.addEventListener('mouseenter', moveGhost);
+        btnGhost.addEventListener('touchstart', (e) => { e.preventDefault(); moveGhost(); });
+
+        function moveGhost() {
+            const x = (Math.random() - 0.5) * 250;
+            const y = (Math.random() * 150) - 50;
+            
+            // Trail Effect
+            const t = document.createElement('div');
+            t.className = 'ghost-trail';
+            t.innerText = 'hahaha';
+            t.style.left = (btnGhost.offsetLeft + 50) + 'px';
+            t.style.top = (btnGhost.offsetTop + 20) + 'px';
+            document.body.appendChild(t);
+            gsap.to(t, { opacity: 0, y: -40, duration: 1, onComplete: () => t.remove() });
+
+            gsap.to(btnGhost, { x: x, y: y, duration: 0.2, ease: "power2.out" });
+        }
+
+        function accepted() {
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#FFC0CB', '#FF69B4', '#FFD700'] });
+            setTimeout(() => goTo(4), 1000);
+        }
+
+        // --- LEVEL 4 TRANSITION ---
+        function startTypewriter() {
+            const text = "Makasih yahh udah maafin aku lalu gae ultah saiki, sepurane yah aku gk iso menuhi ekspetasi e samean dek hari sepenting iki tapi aku punya tiket gae samean.....";
+            gsap.to("#typewriter-box", { duration: 6, text: text, ease: "none", onComplete: () => {
+                gsap.to("#mystery-obj", { display: "block", opacity: 1, scale: 1.2, duration: 1, repeat: -1, yoyo: true });
+            }});
+        }
+
+        function shatter() {
+            if ("vibrate" in navigator) navigator.vibrate([100, 50, 100]);
+            gsap.to("body", { backgroundColor: "white", duration: 0.1, repeat: 3, yoyo: true, onComplete: () => {
+                document.body.style.backgroundColor = "var(--rose-base)";
+                goTo(5);
+            }});
+        }
+
+        // --- LEVEL 5 ROSE GRENADE ---
+        function activateGrenade() {
+            gsap.to("#lvl5", { x: 5, duration: 0.05, repeat: 20, yoyo: true });
+            
+            // Explosion
+            const end = Date.now() + (3 * 1000);
+            (function frame() {
+                confetti({
+                    particleCount: 15,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#FF0000', '#8B0000']
+                });
+                confetti({
+                    particleCount: 15,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#FF0000', '#8B0000']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                } else {
+                    goTo(6);
+                }
+            }());
+        }
+
+        // --- LEVEL 6 CHAT ---
+        function chatReply(n) {
+            const ans = document.getElementById('chat-ans');
+            if(n === 1) gsap.to(ans, { text: "Kapanpun dan dimanapun sayang.", duration: 1 });
+            if(n === 2) gsap.to(ans, { text: "Tiket ini adalah tiket khusus dari pacar mu ini, tiket ini dapat meminta apapun 1 kali dan permintaan itu adalah hal yang hanya bisa ku lakukan. saran screenshot tiket ini sebagai bukti!", duration: 2 });
+            if(n === 3) {
+                gsap.to(ans, { text: "Makasih ayang :)", duration: 1 });
+                setTimeout(() => goTo(7), 1500);
+            }
+        }
+
+        // --- NAVIGATION ENGINE ---
+        function goTo(n) {
+            const current = document.querySelector('.screen.active');
+            const next = document.getElementById('lvl' + n);
+            
+            gsap.to(current, { opacity: 0, scale: 0.9, duration: 0.8, onComplete: () => {
+                current.classList.remove('active');
+                next.classList.add('active');
+                gsap.fromTo(next, { opacity: 0, scale: 1.1 }, { opacity: 1, scale: 1, duration: 0.8 });
+                
+                if(n === 2) startPandaLife();
+                if(n === 4) startTypewriter();
+                if(n === 7) {
+                    // Slow motion petals for finale
+                    setInterval(spawnPartikel, 1000); 
+                }
+            }});
+        }
+    </script>
+</body>
+</html>
